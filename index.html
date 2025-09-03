@@ -1,0 +1,66 @@
+
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BNC Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://ucarecdn.com/libs/widget/3.x/uploadcare.full.min.js"></script>
+</head><body class="bg-white text-gray-900">
+
+<div class="min-h-screen flex">
+  <aside class="w-64 bg-black text-white p-4 hidden md:block">
+    <h1 class="font-bold mb-4">BNC Handler Portal</h1>
+    <nav><a href="#dashboard" class="block py-2">Dashboard</a><a href="#apply" class="block py-2">Apply</a></nav>
+  </aside>
+  <main class="flex-1 p-6">
+    <section id="dashboard"><h2 class="text-2xl font-bold">Dashboard</h2></section>
+    
+    <section id="apply" class="p-6">
+      <h2 class="text-2xl font-bold mb-4">Apply for New CC</h2>
+      <form id="applicationForm" class="grid grid-cols-1 md:grid-cols-2 gap-4 border rounded-xl p-4">
+        <div class="md:col-span-2"><h3 class="font-semibold">Applicant Information</h3></div>
+        <input name="full_name" placeholder="Full Name" class="rounded border px-3 py-2" required />
+        <input name="dob" type="date" class="rounded border px-3 py-2" required />
+        <input name="phone" placeholder="Phone" class="rounded border px-3 py-2" required />
+        <input name="email" type="email" placeholder="Email" class="rounded border px-3 py-2" required />
+        <input name="credit_score" type="number" placeholder="Credit Score" class="rounded border px-3 py-2" />
+
+        <div class="md:col-span-2"><h3 class="font-semibold mt-4">Card Information</h3></div>
+        <select name="card_type" class="rounded border px-3 py-2"><option>Visa</option><option>Mastercard</option></select>
+        <input id="card_number" name="card_number" placeholder="Card Number" class="rounded border px-3 py-2" />
+        <input id="cvv" name="cvv" placeholder="CVV" class="rounded border px-3 py-2" />
+        <input id="ssn" name="ssn" placeholder="SSN" class="rounded border px-3 py-2" />
+
+        <div class="md:col-span-2"><h3 class="font-semibold mt-4">Documents</h3></div>
+        <input role="uploadcare-uploader" data-public-key="9758c2c31f8a7efc58dc" data-multiple="true" name="gov_id_files" />
+        <input role="uploadcare-uploader" data-public-key="9758c2c31f8a7efc58dc" data-multiple="true" name="debit_card_files" />
+
+        <div class="md:col-span-2">
+          <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded">Submit</button>
+        </div>
+      </form>
+    </section>
+    
+    <section id="profile"><h2 class="text-2xl font-bold">Profile</h2></section>
+  </main>
+</div>
+
+<script>
+function onlyDigits(str) { return (str||'').replace(/\D+/g,''); }
+const govWidget = uploadcare.Widget('[name="gov_id_files"]');
+const cardWidget = uploadcare.Widget('[name="debit_card_files"]');
+const form = document.getElementById('applicationForm');
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const d=new FormData(form);
+  const payload={full_name:d.get('full_name'),dob:d.get('dob'),phone:d.get('phone'),email:d.get('email'),credit_score:d.get('credit_score'),card_type:d.get('card_type')};
+  const card=onlyDigits(d.get('card_number'));payload.card_number_masked=card?('**** **** **** '+card.slice(-4)):'';
+  const cvv=onlyDigits(d.get('cvv'));payload.cvv_masked=cvv?'***':'';
+  const ssn=onlyDigits(d.get('ssn'));payload.ssn_masked=ssn?('***-**-'+ssn.slice(-4)):'';
+  async function urls(w){try{const v=w.value();if(!v)return[];const it=Array.isArray(v)?v:[v];const u=[];for(const i of it){const f=await Promise.resolve(i);if(f.cdnUrl)u.push(f.cdnUrl);else if(typeof f==='string')u.push('https://ucarecdn.com/'+f+'/');}return u;}catch{return[]}}
+  const gov=await urls(govWidget);const cardu=await urls(cardWidget);
+  if(gov.length)payload.gov_id_files=gov.join('\n');if(cardu.length)payload.debit_card_files=cardu.join('\n');
+  await fetch("https://formspree.io/f/mwpnrlnw",{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});
+  alert("Application submitted successfully!");form.reset();
+});
+</script>
+</body></html>
